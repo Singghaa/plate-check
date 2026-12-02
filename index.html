@@ -107,6 +107,11 @@ tr.sel td,tr.sel th{background:var(--sunk)}
 tr.sel th::after{content:" ◂ ที่เลือก";font-weight:400;font-size:.78rem;color:var(--clay)}
 .vd{font-weight:600;white-space:nowrap}.vd.good{color:var(--good)}.vd.caution{color:var(--warn)}.vd.bad{color:var(--bad)}
 .src{display:block;font-size:.8rem;color:var(--muted)}
+.sumchips{display:flex;flex-wrap:wrap;gap:8px}
+.sumchip{font:inherit;cursor:pointer;background:var(--good-bg);color:var(--good);border:1px solid transparent;border-radius:8px;padding:4px 10px;display:grid;line-height:1.25;text-align:left}
+.sumchip b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.sumchip span{font-size:.75rem;opacity:.9}
+.sumchip:hover,.sumchip[aria-pressed=true]{border-color:var(--good)}
 .letters{font-size:1.05rem;letter-spacing:.12em}
 
 .grp{display:grid;gap:10px;padding-block:14px;border-top:1px solid var(--line)}
@@ -135,7 +140,7 @@ footer strong{color:var(--ink)}
     <div class="txt">
       <span class="eyebrow">ตรวจสอบตามหลักเลขศาสตร์และทักษา</span>
       <h1>เช็คผลรวมทะเบียนมงคล ตามวันเกิด</h1>
-      <p class="lead">ตรวจผลรวมทะเบียนรถ ดูความเหมาะสมกับวันเกิดของเจ้าของรถ หรือให้ระบบแนะนำเลขที่ผ่านเกณฑ์และจองได้ตามปกติ</p>
+      <p class="lead">ตรวจผลรวมทะเบียนรถพร้อมความหมาย หรือเลือกผลรวมที่ชอบแล้วดูเลขทะเบียนทั้งหมดที่จองได้ตามปกติ</p>
     </div>
     <div class="plate" aria-label="ทะเบียนที่กำลังตรวจ"><div class="no" id="plateNo">— ·· ····</div><div class="pv">ทะเบียนที่กำลังตรวจ</div></div>
   </div>
@@ -152,9 +157,9 @@ footer strong{color:var(--ink)}
       <div class="step">
         <div class="num">1</div>
         <div class="step-body">
-          <label class="step-t" for="day" style="color:var(--ink);font-size:1rem">วันเกิดของเจ้าของรถ</label>
+          <label class="step-t" for="day" style="color:var(--ink);font-size:1rem">วันเกิดของเจ้าของรถ <span class="hint" style="font-weight:400">(ไม่บังคับ)</span></label>
           <select id="day"></select>
-          <span class="hint">ใช้ตัดสินอักษรและเลขกาลกิณีของแต่ละวัน</span>
+          <span class="hint">ใช้ดูอักษรกาลกิณีและผลรวมเด่นของวันเกิด ไม่เลือกก็ตรวจผลรวมได้</span>
         </div>
       </div>
       <div class="step">
@@ -167,7 +172,7 @@ footer strong{color:var(--ink)}
             <div class="f"><label for="l2">อักษรตัวที่ 2</label><select id="l2"></select></div>
             <div class="f" id="fNum"><label for="num">เลขทะเบียน</label><input id="num" class="big" inputmode="numeric" maxlength="4" placeholder="เช่น 3331" autocomplete="off"></div>
           </div>
-          <span class="hint">ตัวเลขในวงเล็บคือค่ากำลังของอักษร เครื่องหมาย ✗ คืออักษรกาลกิณีของวันเกิดที่เลือก</span>
+          <span class="hint">ตัวเลขในวงเล็บคือค่ากำลังของอักษร เครื่องหมาย ✗ คืออักษรกาลกิณีของวันเกิดที่เลือก (ถ้าเลือกวันเกิด)</span>
         </div>
       </div>
       <div class="step" id="step3" hidden>
@@ -175,6 +180,7 @@ footer strong{color:var(--ink)}
         <div class="step-body">
           <span class="step-t">รูปแบบเลขที่ต้องการ</span>
           <div class="row">
+            <div class="f" style="grid-column:1/-1"><label for="target">ผลรวมที่ต้องการ</label><select id="target"></select></div>
             <div class="f"><label for="len">จำนวนหลัก</label><select id="len"><option value="2">2 หลัก</option><option value="3">3 หลัก</option><option value="4" selected>4 หลัก</option></select></div>
             <div class="f"><label for="min">เริ่มจาก (ไม่บังคับ)</label><input id="min" inputmode="numeric" maxlength="4" placeholder="เช่น 2501"></div>
             <div class="f"><label for="max">ถึง (ไม่บังคับ)</label><input id="max" inputmode="numeric" maxlength="4" placeholder="เช่น 3500"></div>
@@ -197,7 +203,7 @@ footer strong{color:var(--ink)}
       <div style="display:grid;gap:8px;margin-top:8px">
         <p>ผลรวม = เลขนำหน้า + ค่าอักษรทั้งสองตัว + ตัวเลขทะเบียนทุกหลัก</p>
         <p>กลุ่มของผลรวม: นับคะแนนจากแต่ละแหล่งที่กล่าวถึงเลขนั้น (ดี +1, ไม่ดี −1) รวมได้ตั้งแต่ +2 เป็น “แนะนำ” ตั้งแต่ −2 ลงไปเป็น “ไม่แนะนำ” ที่เหลือเป็น “ระวัง” การจัดกลุ่มนี้มาจากการอ่านเนื้อหาของแหล่งรองโดยผู้พัฒนา ไม่พบตำราต้นฉบับ</p>
-        <p>อักษรและเลขกาลกิณีตามวันเกิดอิงหลักทักษา (เอกสาร มจร.) และเลขกาลกิณี (Shopee) เลขที่มาจากแหล่งเดียว (KTC) แสดงเป็นข้อสังเกตเท่านั้น ไม่นำมาตัดสิน</p>
+        <p>อักษรกาลกิณีตามวันเกิดอิงหลักทักษา (เอกสาร มจร.) ผลรวมเด่นของแต่ละวันมาจาก Shopee ระบบไม่ตัดหรือตัดสินตัวเลขทะเบียนตามวันเกิด</p>
         <p>ความหมายของผลรวมเป็นการสรุปด้วยถ้อยคำของระบบเอง ไม่ได้คัดลอกจากแหล่งใด</p>
         <ul id="srcList"></ul>
         <p id="letterNote"></p>
@@ -934,59 +940,68 @@ var RULES = {
     return { title: m.t, text: m.x, tags: tags(sum), notes: notes };
   }
   function dayCheck(day, l1, l2, prefix, num) {
+    // Birth-day check uses letters (Thaksa kalakini) and the sum only; plate digits are not judged by birth day.
     var d = R.days[day], s = plateSum(prefix, l1, l2, num), t = tierFor(s);
     var badLetters = [l1, l2].filter(function (c) { return d.kalaLetters.indexOf(c) >= 0; });
-    var all = String(prefix) + String(num);
-    var badDigit = d.kalaDigit != null && all.indexOf(String(d.kalaDigit)) >= 0;
-    var soft = d.softAvoid != null && all.indexOf(String(d.softAvoid)) >= 0;
     var star = d.lucky.indexOf(s) >= 0;
     var reasons = [];
     if (badLetters.length) reasons.push('อักษรกาลกิณี: ' + badLetters.join(' '));
-    if (badDigit) reasons.push('มีเลขกาลกิณี ' + d.kalaDigit);
     if (t.tier === 'bad') reasons.push('ผลรวม ' + s + ' อยู่กลุ่มไม่แนะนำ');
     var verdict;
     if (reasons.length) verdict = 'bad';
     else if (t.tier === 'good' || star) verdict = 'good';
     else verdict = 'caution';
-    return { day: day, verdict: verdict, reasons: reasons, star: star, soft: soft ? 'มีเลข ' + d.softAvoid + ' (แหล่งเดียว: KTC)' : '', tier: t.tier };
+    return { day: day, verdict: verdict, reasons: reasons, star: star, tier: t.tier };
   }
   function checkPlate(o) {
     var s = plateSum(o.prefix, o.l1, o.l2, o.num), t = tierFor(s);
     var days = R.order.map(function (k) { return dayCheck(k, o.l1, o.l2, o.prefix, o.num); });
-    var n = String(o.num), notes = [], auction = auctionType(n);
-    return { auction: auction, sum: s, reduced: reduce(s), tier: t, meaning: meaning(s), days: days, day: dayCheck(o.day, o.l1, o.l2, o.prefix, o.num), notes: notes };
+    return { auction: auctionType(String(o.num)), sum: s, reduced: reduce(s), tier: t, meaning: meaning(s), days: days, day: o.day ? dayCheck(o.day, o.l1, o.l2, o.prefix, o.num) : null };
   }
+  // All auspicious ("แนะนำ") sums within the plate range 1..63.
+  function luckySums() {
+    var out = [];
+    for (var x = 1; x <= 63; x++) if (tierFor(x).tier === 'good') out.push({ sum: x, title: (R.meanings[x] || {}).t || '' });
+    return out;
+  }
+  // o.target: 'lucky' (default) = every แนะนำ sum (+ birth-day lucky sums if a day is given), 'all' = every sum, or a number.
   function suggest(o) {
-    var d = R.days[o.day], min = o.min || 0, max = o.max || Infinity;
+    var d = o.day ? R.days[o.day] : null, min = o.min || 0, max = o.max || Infinity, target = o.target == null || o.target === '' ? 'lucky' : o.target;
     var base = +o.prefix + LV[o.l1] + LV[o.l2];
-    var letterBad = [o.l1, o.l2].filter(function (c) { return d.kalaLetters.indexOf(c) >= 0; });
+    var letterBad = d ? [o.l1, o.l2].filter(function (c) { return d.kalaLetters.indexOf(c) >= 0; }) : [];
     var lo = Math.pow(10, o.len - 1), hi = Math.pow(10, o.len) - 1, bySum = {};
     for (var n = Math.max(lo, min); n <= Math.min(hi, max); n++) {
       var s = String(n);
       if (auctionType(s)) continue;
-      if (d.kalaDigit != null && (s.indexOf(String(d.kalaDigit)) >= 0 || String(o.prefix) === String(d.kalaDigit))) continue;
       var tot = base + digitSum(s);
       (bySum[tot] = bySum[tot] || []).push(s);
     }
-    var sums = Object.keys(bySum).map(Number).filter(function (x) {
-      var t = tierFor(x); return t.tier === 'good' || (t.tier !== 'bad' && d.lucky.indexOf(x) >= 0);
-    }).sort(function (a, b) { return a - b; }).map(function (x) {
-      var t = tierFor(x); return { sum: x, tier: t, star: d.lucky.indexOf(x) >= 0, meaning: meaning(x), numbers: bySum[x] };
+    var keys = Object.keys(bySum).map(Number).sort(function (a, b) { return a - b; });
+    var available = keys.map(function (x) { return { sum: x, tier: tierFor(x).tier, count: bySum[x].length }; });
+    var pick = keys.filter(function (x) {
+      if (target === 'all') return true;
+      if (target === 'lucky') return tierFor(x).tier === 'good' || (d && d.lucky.indexOf(x) >= 0 && tierFor(x).tier !== 'bad');
+      return x === +target;
     });
-    return { letterBad: letterBad, sums: sums, base: base };
+    var sums = pick.map(function (x) {
+      return { sum: x, tier: tierFor(x), star: !!(d && d.lucky.indexOf(x) >= 0), meaning: meaning(x), numbers: bySum[x] };
+    });
+    return { letterBad: letterBad, sums: sums, base: base, available: available };
   }
-  return { auctionType: auctionType, LETTERS: LETTERS, letterValue: letterValue, plateSum: plateSum, tierFor: tierFor, meaning: meaning, dayCheck: dayCheck, checkPlate: checkPlate, suggest: suggest, reduce: reduce };
+  return { auctionType: auctionType, LETTERS: LETTERS, letterValue: letterValue, plateSum: plateSum, tierFor: tierFor, meaning: meaning, dayCheck: dayCheck, checkPlate: checkPlate, suggest: suggest, luckySums: luckySums, reduce: reduce };
 });
 </script>
 <script>
 (function(){
   var E = PlateEngine(RULES), $ = function(i){return document.getElementById(i)};
   var TIER = {good:'แนะนำ',caution:'ระวัง',bad:'ไม่แนะนำ'}, VERD = {good:'เหมาะ',caution:'ควรระวัง',bad:'ไม่เหมาะ'};
+  var LUCKY = E.luckySums();
   var mode = 'check';
   var AUC = '<ul class="rules"><li>เลขหลักเดียว เช่น 1, 2, 3</li><li>เลขตอง ซ้ำกันทั้ง 3 หลัก เช่น 999, 888</li><li>เลขโฟร์ ซ้ำกันทั้ง 4 หลัก เช่น 1111, 2222</li><li>เลขหาบ สองเลขอย่างละคู่สลับกัน เช่น 4554, 4545</li><li>เลขเรียง 3 หลัก เช่น 123, 567 และ 4 หลัก เช่น 5678, 6789</li><li>เลขเบิ้ล สองหลักซ้ำกัน เช่น 11, 99 หรือสองเลขอย่างละคู่ติดกัน เช่น 4455, 5544</li></ul><p class="note">เลขที่ซ้ำกัน 3 ตัวและมีตัวอื่น 1 ตัว เช่น 8868, 8886, 9989, 4443 เป็นเลขปกติ จองได้</p>';
-  function opts(sel, items, val, ph){ $(sel).innerHTML = '<option value="">'+(ph||'— เลือก —')+'</option>' + items.map(function(x){return '<option value="'+x[0]+'"'+(String(x[0])===String(val)?' selected':'')+'>'+x[1]+'</option>'}).join(''); }
-  opts('day', RULES.order.map(function(k){return [k,RULES.days[k].name]}), '', '— เลือกวันเกิด —');
+  function opts(sel, items, val, ph){ $(sel).innerHTML = (ph===false?'':'<option value="">'+(ph||'— เลือก —')+'</option>') + items.map(function(x){return '<option value="'+x[0]+'"'+(String(x[0])===String(val)?' selected':'')+'>'+x[1]+'</option>'}).join(''); }
+  opts('day', RULES.order.map(function(k){return [k,RULES.days[k].name]}), '', '— ไม่ระบุวันเกิด —');
   opts('prefix', [1,2,3,4,5,6,7,8,9].map(function(n){return [n,n]}), '');
+  opts('target', [['lucky','ผลรวมมงคลทั้งหมด'],['all','ทุกผลรวม']], 'lucky', false);
   function letterOpts(){
     var d = RULES.days[$('day').value] || {kalaLetters:''}, l1=$('l1').value, l2=$('l2').value;
     var items = E.LETTERS.map(function(c){ var bad=d.kalaLetters.indexOf(c)>=0; return [c, c+' ('+E.letterValue(c)+')'+(bad?' ✗':'')] });
@@ -1003,14 +1018,14 @@ var RULES = {
 
   function checkView(){
     var num = digits($('num').value);
-    if(!num){ return panel('ผลการตรวจ','', '<p class="note">กรอกเลขทะเบียน 1–4 หลักในขั้นที่ 2 เพื่อดูผล</p>'); }
     var o = {day:$('day').value,prefix:$('prefix').value,l1:$('l1').value,l2:$('l2').value,num:num};
-    var r = E.checkPlate(o), m = r.meaning, v = r.tier, dd = r.day, dn = RULES.days[o.day].name;
+    var r = E.checkPlate(o), m = r.meaning, v = r.tier, dd = r.day;
     var h = '<div class="summary">';
     h += r.auction ? fact('bad','สถานะการจอง', r.auction+' (เลขประมูล)', 'จองตามปกติไม่ได้ ต้องประมูลกับกรมการขนส่งทางบก')
                    : fact('good','สถานะการจอง', 'เลขปกติ จองได้', 'ไม่อยู่ในกลุ่มเลขประมูล ตรวจว่าเลขยังว่างอยู่');
     h += '<div class="fact '+v.tier+'"><span class="k">ผลรวมทะเบียน</span><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="bignum">'+r.sum+'</span>'+pill(v.tier)+'</div><span class="d">'+m.title+'</span></div>';
-    h += fact(dd.verdict,'วันเกิด'+dn, VERD[dd.verdict]+(dd.star?' ⭐':''), dd.reasons.length? dd.reasons.join(' · ') : (dd.star?'ผลรวมอยู่ในเลขเด่นของวันนี้':'ผ่านข้อห้ามของวันเกิด'));
+    h += dd ? fact(dd.verdict,'วันเกิด'+RULES.days[o.day].name, VERD[dd.verdict]+(dd.star?' ⭐':''), dd.reasons.length? dd.reasons.join(' · ') : (dd.star?'ผลรวมอยู่ในเลขเด่นของวันนี้':'อักษรและผลรวมผ่านเกณฑ์'))
+            : fact('', 'รวมเป็นเลขเดี่ยว', r.reduced, 'เลือกวันเกิดในขั้นที่ 1 ถ้าอยากดูอักษรกาลกิณีและผลรวมเด่น', '');
     h += '</div>';
     var eq = o.prefix+' + '+E.letterValue(o.l1)+' ('+o.l1+') + '+E.letterValue(o.l2)+' ('+o.l2+') + '+num.split('').join(' + ')+' = <b>'+r.sum+'</b>';
     var b = '<p class="eq">'+eq+' · รวมเป็นเลขเดี่ยว '+r.reduced+'</p>';
@@ -1019,66 +1034,80 @@ var RULES = {
     if(v.conflict) b += '<p class="msg warn">แหล่งอ้างอิงเห็นไม่ตรงกันสำหรับผลรวมนี้ ('+v.pos+' แหล่งให้ดี, '+v.neg+' แหล่งไม่ให้ดี) ควรใช้ดุลยพินิจ</p>';
     else if(v.voters<2) b += '<p class="note">ผลรวมนี้มีแหล่งกล่าวถึงน้อย ('+v.voters+' แหล่ง) ความมั่นใจต่ำ</p>';
     m.notes.forEach(function(n){b+='<p class="note">'+n+'</p>'});
-    if(dd.soft) b += '<p class="note">ข้อสังเกตสำหรับวัน'+dn+': '+dd.soft+'</p>';
+    if(v.tier!=='good') b += '<p class="note">อยากได้ผลรวมมงคล ดูรายการด้านล่าง แล้วกดผลรวมที่ชอบเพื่อดูเลขทะเบียนในหมวดนี้</p>';
     h += panel('ความหมายของผลรวม '+r.sum, '', b);
     var t = '<div class="scroll"><table><thead><tr><th>วันเกิด</th><th>ผล</th><th>เหตุผล</th></tr></thead><tbody>'+r.days.map(function(x){
-      return '<tr'+(x.day===o.day?' class="sel"':'')+'><th scope="row">'+RULES.days[x.day].name+'</th><td class="vd '+x.verdict+'">'+VERD[x.verdict]+(x.star?' ⭐':'')+'</td><td>'+(x.reasons.join(', ')||'ผ่านข้อห้าม')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">⭐ คือผลรวมเด่นของวันเกิดนั้นตาม Shopee</p>';
+      return '<tr'+(x.day===o.day?' class="sel"':'')+'><th scope="row">'+RULES.days[x.day].name+'</th><td class="vd '+x.verdict+'">'+VERD[x.verdict]+(x.star?' ⭐':'')+'</td><td>'+(x.reasons.join(', ')||'ผ่านเกณฑ์')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">ดูจากอักษรกาลกิณีและกลุ่มของผลรวมเท่านั้น ไม่ตัดสินตัวเลขทะเบียนตามวันเกิด · ⭐ คือผลรวมเด่นของวันเกิดนั้นตาม Shopee</p>';
     h += panel('ทะเบียนนี้เหมาะกับวันเกิดใดบ้าง', 'เทียบครบทั้ง 8 วัน', t);
     return h;
   }
 
+  function targetOpts(o){
+    var probe = E.suggest({prefix:o.prefix,l1:o.l1,l2:o.l2,len:o.len,min:o.min,max:o.max,target:'lucky'});
+    var cur = $('target').value || 'lucky';
+    var items = [['lucky','ผลรวมมงคลทั้งหมด'],['all','ทุกผลรวม']].concat(probe.available.map(function(a){ return [a.sum, 'ผลรวม '+a.sum+' · '+TIER[a.tier]+' · '+a.count.toLocaleString('th-TH')+' เลข']; }));
+    if(!items.some(function(x){return String(x[0])===String(cur)})) cur='lucky';
+    opts('target', items, cur, false);
+    return cur;
+  }
+
   function suggestView(){
     var o = {day:$('day').value,prefix:+$('prefix').value,l1:$('l1').value,l2:$('l2').value,len:+$('len').value,min:+digits($('min').value)||0,max:+digits($('max').value)||0};
+    o.target = targetOpts(o);
     var r = E.suggest(o), d = RULES.days[o.day];
     var total = r.sums.reduce(function(a,s){return a+s.numbers.length},0);
+    var label = o.target==='lucky' ? 'ผลรวมมงคล' : o.target==='all' ? 'ทุกผลรวม' : 'ผลรวม '+o.target;
     var h = '<div class="summary">';
-    h += r.letterBad.length ? fact('bad','หมวดอักษร '+o.l1+o.l2, 'ไม่เหมาะกับวัน'+d.name, 'อักษร '+r.letterBad.join(' ')+' เป็นกาลกิณี ลองเลือกอักษรที่ไม่มี ✗')
-                            : fact('good','หมวดอักษร '+o.l1+o.l2, 'ผ่านข้อห้ามอักษร', 'ค่าหมวดรวมเลขนำหน้า = '+r.base);
-    h += fact('', 'ผลรวมที่แนะนำ', r.sums.length+' ผลรวม', r.sums.map(function(s){return s.sum}).join(', ')||'ไม่พบในช่วงนี้','');
+    h += (d && r.letterBad.length) ? fact('caution','หมวดอักษร '+o.l1+o.l2, 'อักษรกาลกิณีของวัน'+d.name, 'อักษร '+r.letterBad.join(' ')+' · ค่าหมวดรวมเลขนำหน้า = '+r.base)
+                                   : fact('', 'หมวด '+o.prefix+' '+o.l1+o.l2, 'ค่าหมวด = '+r.base, 'เลขนำหน้า + ค่าอักษรทั้งสองตัว','');
+    h += fact('', 'ผลรวมที่แสดง', r.sums.length+' ผลรวม', o.target==='lucky' ? (r.sums.map(function(s){return s.sum}).join(', ')||'ไม่พบในช่วงนี้') : label,'');
     h += fact('', 'เลขที่จองได้ตามปกติ', total.toLocaleString('th-TH')+' เลข', o.len+' หลัก'+(o.min||o.max?' ช่วง '+(o.min||'ต้น')+'–'+(o.max||'สุด'):''),'');
     h += '</div>';
-    var b = '<div class="note">ตัด'+(d.kalaDigit!=null?'เลขกาลกิณี '+d.kalaDigit+' และ':'')+'เลขกลุ่มประมูลออกแล้ว เลขที่ซ้ำกัน 3 ตัว เช่น 8868 ยังอยู่ในรายการ <details style="display:inline"><summary>ดูเลขกลุ่มประมูล</summary>'+AUC+'</details></div>';
-    if(!r.sums.length) b += '<p>ไม่พบเลขที่ผ่านเกณฑ์ในช่วงนี้ ลองขยายช่วงหรือเปลี่ยนจำนวนหลัก</p>';
+    var b = '<div class="note">แสดงทุกเลขที่จองได้ตามปกติ ตัดออกเฉพาะเลขกลุ่มประมูล <details style="display:inline"><summary>ดูเลขกลุ่มประมูล</summary>'+AUC+'</details></div>';
+    if(!r.sums.length) b += '<p>ไม่พบเลขในช่วงนี้ ลองขยายช่วง เปลี่ยนจำนวนหลัก หรือเลือก “ทุกผลรวม”</p>';
     b += '<div>';
     r.sums.forEach(function(s,i){
       var n=s.numbers, LIM=48;
-      b += '<div class="grp"><div class="grp-h"><span class="bignum">'+s.sum+'</span>'+pill(s.tier.tier)+(s.star?'<span class="note">⭐ เลขเด่นวัน'+d.name+'</span>':'')+'<span class="note">'+n.length+' เลข</span></div>'
+      b += '<div class="grp"><div class="grp-h"><span class="bignum">'+s.sum+'</span>'+pill(s.tier.tier)+(s.star?'<span class="note">⭐ เลขเด่นวัน'+d.name+'</span>':'')+'<span class="note">'+n.length.toLocaleString('th-TH')+' เลข</span></div>'
         +'<p><b>'+s.meaning.title+'</b> · '+s.meaning.text+'</p>'
         +(s.tier.conflict?'<p class="note">แหล่งอ้างอิงเห็นไม่ตรงกันสำหรับเลขนี้</p>':'')
         +'<div class="chips" id="g'+i+'">'+n.slice(0,LIM).map(function(x){return '<span class="chip">'+x+'</span>'}).join('')+'</div>'
-        +(n.length>LIM?'<button class="btn" data-more="'+i+'">แสดงทั้งหมด '+n.length+' เลข</button>':'')+'</div>';
+        +(n.length>LIM?'<button class="btn" data-more="'+i+'">แสดงทั้งหมด '+n.length.toLocaleString('th-TH')+' เลข</button>':'')+'</div>';
     });
     b += '</div>';
-    h += panel('เลขทะเบียนที่แนะนำ', 'หมวด '+o.prefix+' '+o.l1+o.l2, b);
+    h += panel('เลขทะเบียน · '+label, 'หมวด '+o.prefix+' '+o.l1+o.l2, b);
     window.__sug = r.sums;
     return h;
+  }
+
+  function luckyCard(){
+    var cur = mode==='suggest' ? $('target').value : '';
+    var b = '<p class="note">ผลรวมที่แหล่งอ้างอิงส่วนใหญ่ให้ความหมายดี กดผลรวมที่ชอบเพื่อดูเลขทะเบียนทั้งหมดในหมวดที่เลือก</p><div class="sumchips">'
+      + LUCKY.map(function(x){ return '<button type="button" class="sumchip" data-sum="'+x.sum+'" aria-pressed="'+(String(cur)===String(x.sum))+'"><b>'+x.sum+'</b><span>'+x.title+'</span></button>'; }).join('') + '</div>';
+    return panel('ผลรวมมงคล', LUCKY.length+' ผลรวม จาก 1–63', b);
   }
 
   function dayCard(){
     var d=RULES.days[$('day').value];
     var t='<div class="scroll"><table><tbody>';
     t+='<tr><th scope="row">อักษรกาลกิณี</th><td><span class="letters">'+(d.kalaLetters?d.kalaLetters.split('').join(' '):'ไม่มีพยัญชนะ (มีเฉพาะสระ)')+'</span><span class="src">ไม่ควรมีในหมวดอักษร · ที่มา: มจร.</span></td></tr>';
-    t+='<tr><th scope="row">เลขกาลกิณี</th><td><span class="letters">'+d.kalaDigit+'</span><span class="src">ไม่ควรมีในเลขนำหน้าและเลขทะเบียน · ที่มา: Shopee</span></td></tr>';
-    if(d.softAvoid!=null) t+='<tr><th scope="row">เลขที่ควรระวัง</th><td><span class="letters">'+d.softAvoid+'</span><span class="src">แหล่งเดียว (KTC) เป็นข้อสังเกต ไม่นำมาตัดสิน</span></td></tr>';
     t+='<tr><th scope="row">ผลรวมเด่น</th><td>'+d.lucky.join(', ')+'<span class="src">แหล่งเดียว (Shopee) บางเลขอาจขัดกับกลุ่มทั่วไป</span></td></tr>';
-    return panel('ข้อห้ามของวันเกิด'+d.name, 'ใช้ในการตัดสินผล', t+'</tbody></table></div>');
+    return panel('ข้อมูลวันเกิด'+d.name, '', t+'</tbody></table></div>');
   }
 
   function render(){
     var num=digits($('num').value), pf=$('prefix').value, l1=$('l1').value, l2=$('l2').value, day=$('day').value;
     $('plateNo').textContent = (pf||'—')+' '+(l1||'·')+(l2||'·')+' '+(mode==='check'?(num||'····'):'····');
     var miss=[];
-    if(!day) miss.push('วันเกิดของเจ้าของรถ (ขั้นที่ 1)');
     if(!pf) miss.push('เลขนำหน้า');
     if(!l1||!l2) miss.push('อักษรทั้ง 2 ตัว');
     if(mode==='check'&&!num) miss.push('เลขทะเบียน 1–4 หลัก');
-    if(miss.length){
-      $('out').innerHTML = panel(mode==='check'?'ผลการตรวจ':'เลขทะเบียนที่แนะนำ','รอข้อมูล','<p>กรอกข้อมูลต่อไปนี้ให้ครบเพื่อดูผล</p><ul class="rules">'+miss.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>') + (day?dayCard():'');
-      return;
-    }
-    $('out').innerHTML = (mode==='check' ? checkView() : suggestView()) + dayCard();
+    var main = miss.length
+      ? panel(mode==='check'?'ผลการตรวจ':'เลขทะเบียนตามผลรวม','รอข้อมูล','<p>กรอกข้อมูลต่อไปนี้ให้ครบเพื่อดูผล</p><ul class="rules">'+miss.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>')
+      : (mode==='check' ? checkView() : suggestView());
+    $('out').innerHTML = main + luckyCard() + (day?dayCard():'');
   }
-  $('reset').onclick=function(){ ['day','prefix','num','min','max'].forEach(function(i){$(i).value=''}); letterOpts(); $('l1').value=''; $('l2').value=''; $('len').value='4'; render(); };
+  $('reset').onclick=function(){ ['day','prefix','num','min','max'].forEach(function(i){$(i).value=''}); letterOpts(); $('l1').value=''; $('l2').value=''; $('len').value='4'; $('target').value='lucky'; render(); };
   function setMode(m){
     mode=m; $('tabCheck').setAttribute('aria-pressed',m==='check'); $('tabSug').setAttribute('aria-pressed',m==='suggest');
     $('fNum').hidden = m!=='check'; $('step3').hidden = m!=='suggest'; $('pf').classList.toggle('three', m==='suggest');
@@ -1087,9 +1116,18 @@ var RULES = {
   }
   $('tabCheck').onclick=function(){setMode('check')}; $('tabSug').onclick=function(){setMode('suggest')};
   $('day').onchange=function(){letterOpts();render()};
-  ['prefix','l1','l2','len'].forEach(function(i){$(i).onchange=render});
+  ['prefix','l1','l2','len','target'].forEach(function(i){$(i).onchange=render});
   ['num','min','max'].forEach(function(i){$(i).oninput=function(){this.value=digits(this.value);render()}});
   $('out').addEventListener('click',function(e){
+    var c=e.target.closest('[data-sum]');
+    if(c){
+      var s=c.getAttribute('data-sum');
+      if(mode!=='suggest'){ mode='suggest'; setMode('suggest'); }
+      if(!$('prefix').value||!$('l1').value||!$('l2').value){ $('target').value='lucky'; render(); $('prefix').focus(); return; }
+      targetOpts({prefix:+$('prefix').value,l1:$('l1').value,l2:$('l2').value,len:+$('len').value,min:+digits($('min').value)||0,max:+digits($('max').value)||0});
+      if([].some.call($('target').options,function(op){return op.value===s})) $('target').value=s;
+      render(); document.getElementById('out').scrollIntoView({behavior:'smooth',block:'start'}); return;
+    }
     var b=e.target.closest('[data-more]'); if(!b) return;
     var i=+b.getAttribute('data-more'); $('g'+i).innerHTML = window.__sug[i].numbers.map(function(x){return '<span class="chip">'+x+'</span>'}).join(''); b.remove();
   });
